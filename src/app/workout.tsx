@@ -64,7 +64,9 @@ export default function WorkoutScreen() {
   // rather than sit on an empty page. Only on focus, so finishing or discarding isn't a second "back".
   useFocusEffect(
     useCallback(() => {
-      if (!useGymmy.getState().active && router.canGoBack()) router.back();
+      if (useGymmy.getState().active) return;
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
     }, []),
   );
 
