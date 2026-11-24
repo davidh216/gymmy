@@ -19,7 +19,13 @@ type Row = {
   server_updated_at: string;
 };
 
-const server = { rows: [] as Row[], clock: Date.parse('2026-10-01T00:00:00Z'), offline: false };
+const server = {
+  rows: [] as Row[],
+  clock: Date.parse('2026-10-01T00:00:00Z'),
+  offline: false,
+  /** Runs once while the next download is in flight. */
+  duringPull: undefined as (() => void) | undefined,
+};
 const tick = () => new Date((server.clock += 1000)).toISOString();
 
 /** Just enough of supabase-js for the sync service. */
@@ -33,6 +39,9 @@ function fakeClient(userId: string) {
         order: () => chain,
         limit: (n: number) => {
           q.limit = n;
+          const during = server.duringPull;
+          server.duringPull = undefined;
+          during?.();
           const data = server.rows
             .filter((r) => r.user_id === userId && r.server_updated_at > q.since)
             .sort((a, b) => a.server_updated_at.localeCompare(b.server_updated_at))
@@ -103,6 +112,7 @@ async function boot(p: Phone, setup?: () => void) {
 beforeEach(() => {
   server.rows = [];
   server.offline = false;
+  server.duringPull = undefined;
   jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
 });
 afterEach(() => jest.useRealTimers());
@@ -186,6 +196,44 @@ describe('cloud sync between two phones', () => {
     await a.sync.syncNow();
     expect(server.rows.find((r) => r.id === 'w1')?.deleted).toBe(false);
     expect(a.syncStore.useSync.getState().cursor).toBeNull();
+  });
+
+  it('does not bring data back when the phone is reset while a sync is running', async () => {
+    const a = phone('u8');
+    await boot(a, () => a.gymmy.useGymmy.setState({ workouts: [workout('w1', 1000)] }));
+    const b = phone('u8');
+    b.gymmy.useGymmy.setState({ profile: { name: 'New', username: 'new', weeklyGoal: 3, units: 'lb' } });
+    b.sync.startSyncTracking();
+    server.duringPull = () => b.gymmy.useGymmy.getState().reset();
+    await b.sync.syncNow();
+    expect(b.gymmy.useGymmy.getState()).toMatchObject({ profile: null, workouts: [] });
+    expect(b.syncStore.useSync.getState()).toMatchObject({ cursor: null, status: 'idle' });
+  });
+
+  it('keeps newer progress when the first backup fails partway and is retried', async () => {
+    const a = phone('u9');
+    await boot(a, () => a.gymmy.useGymmy.setState({ workouts: [workout('w1', 1000)], xp: 900, gems: 640 }));
+
+    // Restoring on a new phone: the download works, the upload fails.
+    const b = phone('u9');
+    server.offline = true;
+    await boot(b);
+    expect(b.gymmy.useGymmy.getState()).toMatchObject({ xp: 900, gems: 640 });
+    expect(b.syncStore.useSync.getState().status).toBe('error');
+
+    // Training goes on offline, then the retry must not put the older numbers back.
+    b.gymmy.useGymmy.setState((s) => ({
+      workouts: [workout('w2', 5000), ...s.workouts],
+      xp: 1100,
+      gems: 765,
+      profile: { ...s.profile!, weeklyGoal: 5 },
+    }));
+    server.offline = false;
+    await b.sync.syncNow();
+    expect(b.gymmy.useGymmy.getState()).toMatchObject({ xp: 1100, gems: 765, profile: { weeklyGoal: 5 } });
+    expect(b.syncStore.useSync.getState().dirty).toEqual({});
+    expect(server.rows.find((r) => r.kind === 'meta')?.data).toMatchObject({ xp: 1100, gems: 765 });
+    expect(server.rows.some((r) => r.id === 'w2')).toBe(true);
   });
 
   it('keeps changes made offline and sends them later', async () => {

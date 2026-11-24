@@ -31,6 +31,7 @@ export default function Profile() {
   const { level, streak } = useProgress();
   const queryClient = useQueryClient();
   const email = useAuth((s) => s.email);
+  const signedIn = useAuth((s) => Boolean(s.userId));
   const { data: serverProfile } = useMyProfile();
   const analyticsOn = useAnalytics((s) => s.enabled);
   const [accountError, setAccountError] = useState<string | null>(null);
@@ -210,19 +211,23 @@ export default function Profile() {
         onPress={() =>
           confirm(
             'Reset everything?',
-            'This deletes your workouts, XP, gems and squad. It cannot be undone.',
+            signedIn
+              ? 'This clears your workouts, XP, gems and squad from this phone and signs you out. Your cloud backup stays: sign in again to restore it, or use Delete account to erase it.'
+              : 'This deletes your workouts, XP, gems and squad. It cannot be undone.',
             'Reset',
             () => {
               haptic('heavy');
               reset();
               resetLocalGyms();
               queryClient.clear();
+              // Staying signed in would sync the backup straight back onto the fresh start.
+              if (signedIn) void signOut();
             },
           )
         }
       />
       <T variant="caption" color={colors.textFaint} style={styles.footer}>
-        Gymmy 1.0 · Your data stays on this device.
+        Gymmy 1.0 · {signedIn ? 'Backed up to your account.' : 'Your data stays on this device.'}
       </T>
     </Screen>
   );

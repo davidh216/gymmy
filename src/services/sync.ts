@@ -19,6 +19,8 @@ let applyingRemote = false;
 let tracking = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running: Promise<void> | null = null;
+/** Bumped when this phone's data is wiped or handed to another account, so a sync in flight stops. */
+let epoch = 0;
 
 /** Marks records dirty as the app changes them. Call once, after the store has loaded. */
 export function startSyncTracking() {
@@ -28,6 +30,7 @@ export function startSyncTracking() {
     if (applyingRemote) return;
     // The phone's data was wiped (Profile → reset): forget sync instead of deleting the backup.
     if (prev.profile && !next.profile) {
+      epoch++;
       useSync.setState({ userId: null, cursor: null, dirty: {}, lastSyncAt: null });
       return;
     }
@@ -75,6 +78,13 @@ async function run() {
     return;
   }
   useSync.setState({ status: 'syncing', error: null });
+  const started = epoch;
+  /** The phone was reset or switched accounts while we waited: what we fetched no longer applies. */
+  const stale = () => {
+    if (started === epoch) return false;
+    useSync.setState({ status: 'idle', error: null });
+    return true;
+  };
   try {
     const firstSync = !start.cursor || start.userId !== userId;
 
@@ -95,6 +105,7 @@ async function run() {
       if (data.length < PAGE) break;
       since = (data[data.length - 1] as Row).server_updated_at;
     }
+    if (stale()) return;
     const pulled: SyncRecord[] = rows.map((r) => ({
       kind: r.kind,
       id: r.id,
@@ -122,6 +133,12 @@ async function run() {
       useSync.setState((s) => ({ dirty: { ...Object.fromEntries(send.map((k) => [k, now])), ...s.dirty } }));
     }
 
+    // The pull is done and merged, so the first sync is over even if the push below fails. Otherwise
+    // every retry would merge the account's older profile, XP and gems over newer ones made here.
+    const newest = rows.length ? rows[rows.length - 1].server_updated_at : start.cursor;
+    const cursor = newest ?? new Date(0).toISOString();
+    useSync.setState({ userId, cursor });
+
     // Push local changes, oldest batches first.
     const dirty = useSync.getState().dirty;
     const records = pushRecords(useGymmy.getState(), dirty);
@@ -137,6 +154,7 @@ async function run() {
         })),
       });
       if (error) throw new Error(error.message);
+      if (stale()) return;
       // Only clear keys that weren't edited again while we were sending.
       useSync.setState((s) => {
         const rest = { ...s.dirty };
@@ -148,35 +166,31 @@ async function run() {
       });
     }
 
-    const newest = rows.length ? rows[rows.length - 1].server_updated_at : start.cursor;
-    useSync.setState({
-      userId,
-      cursor: newest ?? new Date(0).toISOString(),
-      lastSyncAt: Date.now(),
-      status: 'idle',
-      error: null,
-    });
+    useSync.setState({ lastSyncAt: Date.now(), status: 'idle', error: null });
   } catch (e) {
+    if (stale()) return;
     useSync.setState({ status: 'error', error: e instanceof Error ? e.message : 'Sync failed' });
   }
 }
 
 /**
- * This phone has another account's data. Clears that data (keeping the profile and
- * settings until the account's own arrive) and syncs with the signed-in account.
+ * This phone has another account's data. Clears that data (keeping the profile and settings until
+ * the account's own arrive, and Apple Health imports) and syncs with the signed-in account.
  */
 export async function switchToThisAccount() {
+  epoch++;
   applyingRemote = true;
   try {
-    useGymmy.setState({
-      workouts: [],
+    useGymmy.setState((s) => ({
+      // Apple Health imports belong to the phone, not the account, and only recent ones come back.
+      workouts: s.workouts.filter((w) => w.source === 'health'),
       checkIns: {},
       customExercises: [],
       customPrograms: [],
       templates: [],
       weighIns: {},
       claimedMilestones: {},
-    });
+    }));
   } finally {
     applyingRemote = false;
   }

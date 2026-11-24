@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Card, T } from '@/components/ui';
 import { useNow } from '@/hooks/use-now';
+import { confirm } from '@/lib/confirm';
 import { formatAgo } from '@/lib/format';
 import { useAuth } from '@/services/auth';
 import { isRemote } from '@/services/supabase';
@@ -45,7 +46,18 @@ export function SyncCard() {
       {!userId ? (
         <Button title="Sign in to back up" variant="secondary" onPress={() => router.push('/gyms')} />
       ) : status === 'other-account' ? (
-        <Button title="Use this account’s data" variant="secondary" onPress={() => void switchToThisAccount()} />
+        <Button
+          title="Use this account’s data"
+          variant="secondary"
+          onPress={() =>
+            confirm(
+              'Replace this phone’s data?',
+              `Workouts, check-ins, weigh-ins and plans on this phone are replaced with this account’s backup.${pending ? ` ${pending} change${pending === 1 ? '' : 's'} not yet backed up to the other account will be lost.` : ''}`,
+              'Replace',
+              () => void switchToThisAccount(),
+            )
+          }
+        />
       ) : (
         <Button
           title={status === 'syncing' ? 'Syncing…' : 'Sync now'}
