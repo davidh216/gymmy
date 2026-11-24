@@ -41,8 +41,9 @@ const working = (e: WorkoutExercise) => e.sets.filter((s) => s.done && !s.warmup
 /** Every working set reached the coach's weight and reps. */
 export function metTarget(e: WorkoutExercise): boolean {
   if (!e.coach) return false;
-  const sets = working(e).filter((s) => s.weight !== undefined);
-  return sets.length > 0 && sets.every((s) => s.weight! >= e.coach!.weight - 0.01 && (s.reps ?? 0) >= e.coach!.reps);
+  // Lighter back-off sets after the target weight don't count against it.
+  const sets = working(e).filter((s) => s.weight !== undefined && s.weight >= e.coach!.weight - 0.01);
+  return sets.length > 0 && sets.every((s) => (s.reps ?? 0) >= e.coach!.reps);
 }
 
 function setsByGroup(workouts: Workout[]): Partial<Record<MuscleGroup, number>> {
@@ -94,7 +95,7 @@ export function coachReview(input: {
     notes.push({
       id: 'targets',
       emoji: '🎯',
-      text: `Hit ${met} of ${withTarget.length} coach targets.${met === withTarget.length ? ' Weights go up next time.' : ''}`,
+      text: `Hit ${met} of ${withTarget.length} coach targets.${met === withTarget.length ? ' Next targets move on from here.' : ''}`,
       tone: met * 2 >= withTarget.length ? 'good' : 'tip',
     });
   }

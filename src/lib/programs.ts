@@ -21,6 +21,8 @@ export type Program = {
   tags: string[];
   /** Sessions for a 1-based week; always `daysPerWeek` long. */
   week: (week: number) => PlanSession[];
+  /** Deload and taper weeks, where lifts hold their weight instead of moving up. */
+  easyWeek?: (week: number) => boolean;
 };
 
 /** Sets × reps (reps can be a range like "8–10" or "10 each leg"). */
@@ -51,6 +53,7 @@ const hyrox: Program = {
     'Eight weeks to race-ready: strength for the sleds and lunges, an engine for eight 1 km runs, station practice, and race simulations under fatigue. Tapers in the last two weeks.',
   level: 'Intermediate',
   weeks: 8,
+  easyWeek: (w) => w >= 7,
   daysPerWeek: 4,
   tags: ['Hybrid', 'Endurance', 'Strength'],
   week: (w) => {
@@ -128,6 +131,7 @@ const marathon: Program = {
     'Four days a week: an easy run, a quality session (tempo or intervals), strength to stay injury-free, and a long run that builds to three hours with cutback weeks. Three-week taper into race day.',
   level: 'Intermediate',
   weeks: 16,
+  easyWeek: (w) => w >= 14,
   daysPerWeek: 4,
   tags: ['Running', 'Endurance'],
   week: (w) => {
@@ -268,6 +272,7 @@ const muscle: Program = {
     'Four sessions a week: two upper, two lower. Moderate weights, lots of quality sets, last set of each exercise close to failure. Week 8 is a deload.',
   level: 'Intermediate',
   weeks: 8,
+  easyWeek: (w) => w === 8,
   daysPerWeek: 4,
   tags: ['Hypertrophy', 'Strength'],
   week: (w) => {
