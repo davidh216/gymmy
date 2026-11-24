@@ -217,3 +217,32 @@ it('re-checks later records when an earlier workout is edited or deleted', () =>
   store().deleteWorkout(w1.id);
   expect([prsOf(w2.id), prsOf(w3.id)]).toEqual([[], [90]]);
 });
+
+it('holds the weight in a plan’s deload week instead of adding to it', () => {
+  const done = (sessionWeek: number) => {
+    store().startPlanSession({ programId: 'build-muscle', week: sessionWeek, session: 1 });
+    const bench = store().active!.exercises[0];
+    for (const s of bench.sets) store().updateSet(bench.id, s.id, { weight: 80, reps: 8, done: true });
+    store().finishWorkout();
+  };
+  done(6);
+  store().startPlanSession({ programId: 'build-muscle', week: 7, session: 1 });
+  expect(store().active!.exercises[0]).toMatchObject({
+    exerciseId: 'bench_press',
+    coach: { call: 'up', weight: 82.5 },
+  });
+  store().discardWorkout();
+
+  store().startPlanSession({ programId: 'build-muscle', week: 8, session: 1 });
+  const deload = store().active!.exercises[0];
+  expect(deload.coach).toBeUndefined();
+  expect(deload.sets.map((s) => s.weight)).toEqual([80, 80]);
+});
+
+it('copies the last set, distance included, when adding a set', () => {
+  store().startWorkout({ exerciseIds: ['run'] });
+  const run = store().active!.exercises[0];
+  store().updateSet(run.id, run.sets[0].id, { distance: 0.4, minutes: 2 });
+  store().addSet(run.id);
+  expect(store().active!.exercises[0].sets[1]).toMatchObject({ distance: 0.4, minutes: 2, done: false });
+});

@@ -268,11 +268,12 @@ function workoutExercise(
   exerciseId: string,
   history: Workout[],
   units: Units,
-  plan?: { target: Target; light: boolean },
+  plan?: { target: Target; light: boolean; hold?: boolean },
 ): WorkoutExercise {
   const last = exerciseSettings(exerciseId, history);
-  // Lighter plan days keep last time's load, eased off, with no coach call.
-  const coach = plan?.light ? null : nextTarget(exerciseId, history, units, repRange(plan?.target.reps));
+  // Lighter plan days keep last time's load, eased off, and deload or taper weeks hold it: no coach call.
+  const coach =
+    plan?.light || plan?.hold ? null : nextTarget(exerciseId, history, units, repRange(plan?.target.reps));
   return {
     id: uid(),
     exerciseId,
@@ -400,6 +401,7 @@ export const useGymmy = create<State & Actions>()(
                 workoutExercise(exerciseId, history, get().profile?.units ?? 'lb', {
                   target,
                   light: Boolean(ref.light),
+                  hold: program.easyWeek?.(ref.week),
                 }),
               ),
             },
@@ -532,6 +534,7 @@ export const useGymmy = create<State & Actions>()(
                 weight: last?.weight,
                 reps: last?.reps,
                 minutes: last?.minutes,
+                distance: last?.distance,
                 done: false,
               };
               return { ...e, sets: [...e.sets, next] };

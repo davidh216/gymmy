@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -60,6 +60,14 @@ export default function WorkoutScreen() {
     }
   }, [resting, restUntil]);
 
+  // Coming to this screen with no workout in progress (a double push, or a stale link): leave,
+  // rather than sit on an empty page. Only on focus, so finishing or discarding isn't a second "back".
+  useFocusEffect(
+    useCallback(() => {
+      if (!useGymmy.getState().active && router.canGoBack()) router.back();
+    }, []),
+  );
+
   if (!active) return null;
 
   const startRest = (seconds: number) => {
@@ -83,12 +91,30 @@ export default function WorkoutScreen() {
       );
       return;
     }
-    haptic('success');
-    const workout = finishWorkout();
-    if (workout) {
-      saveWorkoutToHealth(workout);
-      router.replace({ pathname: '/session/[id]', params: { id: workout.id, celebrate: '1' } });
+    const save = () => {
+      haptic('success');
+      const workout = finishWorkout();
+      if (workout) {
+        saveWorkoutToHealth(workout);
+        router.replace({ pathname: '/session/[id]', params: { id: workout.id, celebrate: '1' } });
+      }
+    };
+    // Only checked-off sets are saved, so say so before filled-in ones are dropped.
+    const unchecked = active.exercises.reduce((n, e) => {
+      const kind = getExercise(e.exerciseId).kind;
+      const cols = columns(kind, units);
+      return n + e.sets.filter((s) => !s.done && isLoggable(kind, cols, s)).length;
+    }, 0);
+    if (unchecked > 0) {
+      confirm(
+        `${unchecked} ${unchecked === 1 ? 'set isn’t' : 'sets aren’t'} checked off`,
+        'Only checked-off sets are saved. Finish without the rest?',
+        'Finish',
+        save,
+      );
+      return;
     }
+    save();
   };
 
   return (
@@ -610,9 +636,15 @@ function SetRow({
   const cols = columns(kind, units);
   const valid = isLoggable(kind, cols, set);
 
+  // A logged set that's emptied while being retyped (225 → "" → 230) gets its tick back once it's valid.
+  const retyping = useRef(false);
+
   const onChange = (field: Field, value: number | undefined) => {
-    const next = { ...set, [field]: value };
-    updateSet(workoutExerciseId, set.id, { [field]: value, done: set.done && isLoggable(kind, cols, next) });
+    const loggable = isLoggable(kind, cols, { ...set, [field]: value });
+    if (set.done && !loggable) retyping.current = true;
+    const done = loggable && (set.done || retyping.current);
+    if (loggable) retyping.current = false;
+    updateSet(workoutExerciseId, set.id, { [field]: value, done });
   };
 
   const toggle = () => {
@@ -628,6 +660,7 @@ function SetRow({
       }
       return;
     }
+    retyping.current = false;
     const done = !set.done;
     // Logging a set finishes editing it.
     if (done) Keyboard.dismiss();
