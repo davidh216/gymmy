@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/services/supabase';
 
 import {
+  coarse,
   fetchOverpass,
   overpassQuery,
   parseOverpass,
@@ -93,7 +94,8 @@ export async function nearbyGyms(origin: Coords): Promise<NearbyPlace[]> {
   }
   let json: { elements?: OverpassElement[] };
   try {
-    json = (await viaProxy(origin)) ?? (await fetchOverpass(overpassQuery(origin)));
+    const cell = coarse(origin);
+    json = (await viaProxy(cell)) ?? (await fetchOverpass(overpassQuery(cell)));
   } catch (e) {
     throw new PlacesError(
       `Couldn’t load nearby gyms. The map service may be busy; try again in a minute. (${e instanceof Error ? e.message : 'unknown error'})`,

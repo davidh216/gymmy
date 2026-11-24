@@ -156,6 +156,17 @@ export function suggestedWeight(
   return latest?.kg ?? health?.kg;
 }
 
+/** Whether that suggestion is an Apple Health reading, which stays on the phone if saved as it is. */
+export function suggestionFromHealth(
+  weighIns: Record<string, WeighIn>,
+  health: { kg?: number; at?: number } | undefined,
+  now: number,
+): boolean {
+  if (health?.kg && health.at && now - health.at < 3 * DAY) return true;
+  const latest = Object.values(weighIns).sort((a, b) => b.date.localeCompare(a.date))[0];
+  return latest ? latest.source === 'health' : Boolean(health?.kg);
+}
+
 /** Health readings by day (latest each day), skipping days you typed in yourself. */
 export function mergeHealthWeights(
   weighIns: Record<string, WeighIn>,

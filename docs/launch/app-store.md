@@ -18,7 +18,7 @@ Data **not linked to the user**:
 | Data type | Used for |
 |---|---|
 | Usage Data → Product interaction | Analytics (anonymous install id, opt-in) |
-| Diagnostics → Crash data | App functionality (Sentry, when enabled) |
+| Diagnostics → Crash data | App functionality (Sentry; no account id or performance data is sent) |
 | Location → Coarse location | App functionality (nearby gym search, not stored) |
 
 Tracking: **No** (no data is used for tracking or shared with data brokers).

@@ -6,7 +6,7 @@ import { Button, Card, T, haptic } from '@/components/ui';
 import { STATUS_TEXT, formatWeightChange } from '@/components/weight-parts';
 import { useNow } from '@/hooks/use-now';
 import { formatWeight, fromDisplayWeight, toDisplayWeight } from '@/lib/format';
-import { shouldPromptReview, suggestedWeight, sundayStart, weeklyReview } from '@/lib/weight';
+import { shouldPromptReview, suggestedWeight, suggestionFromHealth, sundayStart, weeklyReview } from '@/lib/weight';
 import { useGymmy } from '@/store/gymmy';
 import { colors, radius, space } from '@/theme';
 
@@ -28,7 +28,8 @@ function Review({ now }: { now: number }) {
   const seeWeightReview = useGymmy((s) => s.seeWeightReview);
   // Follows the suggestion until the user types.
   const [typed, setText] = useState<string | null>(null);
-  const suggested = suggestedWeight(weighIns, { kg: vitals?.bodyMassKg, at: vitals?.bodyMassAt }, now);
+  const health = { kg: vitals?.bodyMassKg, at: vitals?.bodyMassAt };
+  const suggested = suggestedWeight(weighIns, health, now);
   const text = typed ?? (suggested === undefined ? '' : String(toDisplayWeight(suggested, units)));
 
   const review = weeklyReview(weighIns, goal, now);
@@ -41,7 +42,9 @@ function Review({ now }: { now: number }) {
   const save = () => {
     if (!valid) return;
     haptic('success');
-    logWeight(fromDisplayWeight(value, units));
+    // An untouched Apple Health reading keeps its source, so it stays on the phone like other Health data.
+    const fromHealth = typed === null && suggestionFromHealth(weighIns, health, now);
+    logWeight(fromDisplayWeight(value, units), undefined, fromHealth ? 'health' : undefined);
     seeWeightReview(weekStart);
   };
 

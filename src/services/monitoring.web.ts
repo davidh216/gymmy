@@ -9,8 +9,6 @@ export function stripQuery(url: string): string {
 
 export function initMonitoring() {}
 
-export function setMonitoringUser(_id: string | null) {}
-
 export function reportError(_error: unknown, _context?: Record<string, string>) {}
 
 export function withMonitoring(Component: ComponentType): ComponentType {

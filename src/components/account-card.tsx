@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, Card, T, haptic } from '@/components/ui';
+import { PRIVACY_URL, openLink } from '@/lib/links';
 import { track } from '@/services/analytics';
 import { AuthError, appleSignInAvailable, fetchMyUsername, signIn, signInWithApple, signUp } from '@/services/auth';
 import { toUsername, useGymmy } from '@/store/gymmy';
@@ -175,6 +176,18 @@ export function AccountCard() {
           setNotice(null);
         }}
       />
+      <T variant="caption" color={colors.textFaint} style={{ textAlign: 'center' }}>
+        By continuing you agree to Gymmy’s{' '}
+        <T
+          variant="caption"
+          color={colors.accent}
+          onPress={() => openLink(PRIVACY_URL)}
+          accessibilityRole="link"
+          testID="account-privacy">
+          privacy policy
+        </T>
+        .
+      </T>
     </Card>
   );
 }

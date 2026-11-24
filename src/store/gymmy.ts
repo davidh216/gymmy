@@ -185,7 +185,8 @@ type Actions = {
   /** Hides the Today recap card for the week starting `weekStart`. */
   seeRecap: (weekStart: number) => void;
   /** Logs a typed-in weight (kg) for a day, today by default. */
-  logWeight: (kg: number, date?: string) => void;
+  /** `source` is 'health' when an Apple Health reading is saved as it is, so it isn't backed up. */
+  logWeight: (kg: number, date?: string, source?: 'health') => void;
   deleteWeighIn: (date: string) => void;
   /** Adds Apple Health weight readings for days without a typed-in weigh-in. */
   importHealthWeights: (samples: { kg: number; at: number }[]) => void;
@@ -687,8 +688,13 @@ export const useGymmy = create<State & Actions>()(
           if (get().recapSeen < weekStart) set({ recapSeen: weekStart });
         },
 
-        logWeight: (kg, date = dayKey(Date.now())) =>
-          set((s) => ({ weighIns: { ...s.weighIns, [date]: { date, kg: Math.round(kg * 100) / 100, at: Date.now() } } })),
+        logWeight: (kg, date = dayKey(Date.now()), source) =>
+          set((s) => ({
+            weighIns: {
+              ...s.weighIns,
+              [date]: { date, kg: Math.round(kg * 100) / 100, at: Date.now(), ...(source ? { source } : {}) },
+            },
+          })),
 
         deleteWeighIn: (date) =>
           set((s) => {

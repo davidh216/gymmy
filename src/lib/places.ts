@@ -57,6 +57,14 @@ export async function fetchOverpass(query: string, timeoutMs = 35_000): Promise<
   }
 }
 
+/**
+ * The ~1 km grid cell a spot is in. Only this leaves the phone, never the exact position; distances
+ * to each gym are worked out on the phone from the real one.
+ */
+export function coarse({ lat, lng }: Coords): Coords {
+  return { lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100 };
+}
+
 /** Cache key for a spot, ~1 km grid. */
 export function placesCacheKey({ lat, lng }: Coords): string {
   return `places:v1:${lat.toFixed(2)},${lng.toFixed(2)}`;

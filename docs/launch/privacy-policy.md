@@ -1,6 +1,6 @@
 # Gymmy Privacy Policy
 
-_Last updated: October 11, 2026. Contact: [davidh216+gymmy@gmail.com](mailto:davidh216+gymmy@gmail.com)._
+_Last updated: November 24, 2026. Contact: [davidh216+gymmy@gmail.com](mailto:davidh216+gymmy@gmail.com)._
 
 Gymmy is a workout tracker with gym leaderboards. This policy explains what Gymmy keeps, where it goes, and how to delete it. In short: your training stays on your phone unless you create an account, nothing is sold, and there are no ads.
 
@@ -16,7 +16,7 @@ You sign up with an email address and password, and pick a public username. Gymm
 
 It is stored with Supabase (our database provider) and only you can read it.
 
-**Not backed up:** anything from Apple Health. Workouts imported from Health, sleep read from Health (even when it fills in a check-in), heart rate variability, resting heart rate and body weight stay on your phone. Sleep hours and body weights you type in yourself are backed up.
+**Not backed up:** anything from Apple Health. Workouts imported from Health, sleep read from Health (even when it fills in a check-in), heart rate variability, resting heart rate and body weight stay on your phone. That includes an Apple Health weight you save as your weekly weigh-in without changing it. Sleep hours and body weights you type in yourself are backed up.
 
 ## Gym leaderboards
 
@@ -28,7 +28,7 @@ With your permission Gymmy reads sleep, workouts, heart rate variability, restin
 
 ## Location
 
-If you allow it, Gymmy uses your approximate location once, when you look for gyms nearby. The coordinates are sent to Gymmy's gym search (which looks them up in OpenStreetMap and keeps the results for a week for that ~1 km area, without anything that identifies you). Your location is not stored with your account or tracked in the background.
+If you allow it, Gymmy uses your approximate location once, when you look for gyms nearby. Only the ~1 km area you're in leaves your phone, never your exact position. It is sent to Gymmy's gym search (which looks it up in OpenStreetMap and keeps the results for a week for that area, without anything that identifies you); if that search is unavailable, the app asks OpenStreetMap's public map servers (Overpass) directly, with the same ~1 km area. Your location is not stored with your account or tracked in the background.
 
 ## Anonymous usage statistics
 
@@ -36,12 +36,12 @@ Gymmy records which screens and features get used (for example "finished a worko
 
 ## Crash reports
 
-When crash reporting is on, app crashes are sent to Sentry with the error, device model and OS version so we can fix them. They don't include your name, email or health data.
+App crashes are sent to Sentry with the error, device model and OS version so we can fix them. They aren't linked to your account and don't include your name, email, workouts or health data.
 
 ## Deleting your data
 
 - **Account and cloud data:** Profile → Delete account permanently deletes your account, cloud backup, leaderboard entries, videos, reports and blocks. If you signed in with Apple, Gymmy keeps a token from Apple only so it can revoke that sign-in when you delete your account, and it does.
-- **Data on your phone:** Profile → Reset all data deletes everything stored locally; deleting the app does too.
+- **Data on your phone:** Profile → Reset all data deletes everything stored locally and signs you out; deleting the app does too. Your cloud backup stays until you delete your account.
 - **Export:** Profile → Export gives you your workouts and check-ins as CSV, or everything as JSON.
 
 ## Children

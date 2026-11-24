@@ -5,8 +5,9 @@ import { Platform } from 'react-native';
 
 /**
  * Crash reporting with Sentry. Off unless EXPO_PUBLIC_SENTRY_DSN is set, and never in
- * development or the web preview. Reports carry an anonymous account id at most: no email,
- * no workout or health data, and URLs lose their query strings (signed video links).
+ * development or the web preview. Reports aren't tied to an account: no user id, no email,
+ * no workout or health data, no performance traces, and URLs lose their query strings
+ * (signed video links). The privacy policy and App Privacy answers say the same.
  */
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
@@ -26,7 +27,7 @@ export function initMonitoring() {
     dsn,
     environment: Updates.channel ?? 'production',
     sendDefaultPii: false,
-    tracesSampleRate: 0.1,
+    tracesSampleRate: 0,
     enableAutoSessionTracking: true,
     beforeBreadcrumb(breadcrumb) {
       // Console output can include workout and check-in values; keep it out.
@@ -42,11 +43,6 @@ export function initMonitoring() {
     },
   });
   Sentry.setTag('update_id', Updates.updateId ?? 'embedded');
-}
-
-/** Ties reports to an account by its anonymous id, or clears it on sign-out. */
-export function setMonitoringUser(id: string | null) {
-  if (monitoringEnabled) Sentry.setUser(id ? { id } : null);
 }
 
 /** Reports an error that was caught and handled (e.g. by the root error screen). */

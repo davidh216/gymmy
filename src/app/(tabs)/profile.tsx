@@ -11,6 +11,7 @@ import { Button, Card, Chip, SectionHeader, Stat, T, haptic } from '@/components
 import { confirm } from '@/lib/confirm';
 import { COMPANIONS } from '@/lib/companions';
 import { formatNumber } from '@/lib/format';
+import { PRIVACY_URL, SUPPORT_URL, openLink } from '@/lib/links';
 import { getProgram } from '@/lib/programs';
 import { analyticsAvailable, setAnalyticsEnabled, useAnalytics } from '@/services/analytics';
 import { deleteAccount, signOut, useAuth } from '@/services/auth';
@@ -203,6 +204,27 @@ export default function Profile() {
           )}
         </>
       )}
+
+      <SectionHeader title="About" />
+      <Card style={styles.link} onPress={() => openLink(PRIVACY_URL)} testID="privacy-policy">
+        <T variant="heading" style={{ flex: 1 }}>
+          Privacy policy
+        </T>
+        <T variant="heading" color={colors.textFaint}>
+          ↗
+        </T>
+      </Card>
+      <Card style={styles.link} onPress={() => openLink(SUPPORT_URL)} testID="support">
+        <View style={{ flex: 1, gap: 2 }}>
+          <T variant="heading">Help & support</T>
+          <T variant="caption" color={colors.textDim}>
+            Questions, problems or feedback
+          </T>
+        </View>
+        <T variant="heading" color={colors.textFaint}>
+          ↗
+        </T>
+      </Card>
 
       <SectionHeader title="Data" />
       <Button

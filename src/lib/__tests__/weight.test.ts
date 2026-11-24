@@ -4,6 +4,7 @@ import {
   mergeHealthWeights,
   shouldPromptReview,
   suggestedWeight,
+  suggestionFromHealth,
   sundayStart,
   trendPerWeek,
   weeklyAverages,
@@ -101,6 +102,16 @@ describe('prompting', () => {
     expect(suggestedWeight(log([[2, 81]]), { kg: 80, at: NOW - DAY }, NOW)).toBe(80);
     expect(suggestedWeight(log([[2, 81]]), { kg: 80, at: NOW - 9 * DAY }, NOW)).toBe(81);
     expect(suggestedWeight({}, undefined, NOW)).toBeUndefined();
+  });
+
+  it('knows when that suggestion is an Apple Health reading', () => {
+    expect(suggestionFromHealth(log([[2, 81]]), { kg: 80, at: NOW - DAY }, NOW)).toBe(true);
+    expect(suggestionFromHealth(log([[2, 81]]), { kg: 80, at: NOW - 9 * DAY }, NOW)).toBe(false);
+    const imported = { ...log([[2, 81]]) };
+    for (const w of Object.values(imported)) w.source = 'health';
+    expect(suggestionFromHealth(imported, undefined, NOW)).toBe(true);
+    expect(suggestionFromHealth({}, { kg: 80, at: NOW - 9 * DAY }, NOW)).toBe(true);
+    expect(suggestionFromHealth({}, undefined, NOW)).toBe(false);
   });
 });
 

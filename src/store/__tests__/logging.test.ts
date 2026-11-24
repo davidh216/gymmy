@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- inside a jest.mock factory */
 import { fromDisplayWeight, toDisplayWeight } from '@/lib/format';
 import { getProgram } from '@/lib/programs';
+import { recordsOf } from '@/lib/sync';
 import { lighterLoad, useGymmy } from '@/store/gymmy';
 
 // Hoisted above the import by Jest.
@@ -132,6 +133,11 @@ it('logs weigh-ins, keeps typed ones over Health readings, and marks the weekly 
 
   store().deleteWeighIn('2026-10-04');
   expect(store().weighIns['2026-10-04']).toBeUndefined();
+
+  // A Health reading saved as it is keeps its source, which keeps it out of the cloud backup.
+  store().logWeight(81, '2026-10-06', 'health');
+  expect(store().weighIns['2026-10-06']).toMatchObject({ kg: 81, source: 'health' });
+  expect([...recordsOf(store()).keys()].filter((k) => k.startsWith('weigh_in'))).toEqual([]);
 
   store().seeWeightReview(100);
   store().seeWeightReview(50);

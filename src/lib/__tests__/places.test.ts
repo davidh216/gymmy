@@ -3,6 +3,7 @@ import {
   distanceKm,
   fetchOverpass,
   formatDistance,
+  coarse,
   overpassQuery,
   parseOverpass,
   type OverpassElement,
@@ -16,6 +17,13 @@ describe('overpassQuery', () => {
     expect(q).toContain('nwr["leisure"="fitness_centre"](around:5000,40.75800,-73.98550);');
     expect(q).toContain('nwr["amenity"="gym"]');
     expect(q).toContain('out center tags');
+  });
+});
+
+describe('coarse', () => {
+  it('rounds a position to its ~1 km cell, which is all that leaves the phone', () => {
+    expect(coarse(origin)).toEqual({ lat: 40.76, lng: -73.99 });
+    expect(overpassQuery(coarse(origin), 5000)).toContain('around:5000,40.76000,-73.99000');
   });
 });
 
