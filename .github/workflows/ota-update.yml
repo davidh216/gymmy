@@ -1,6 +1,6 @@
 # Publishes JavaScript changes as an over-the-air update to TestFlight builds.
-# Runs on every push to the app branch that touches app code. Skips quietly until
-# the EXPO_TOKEN repository secret is set.
+# Runs on every push to the app branch that touches app code, after typecheck, lint and tests
+# pass. Skips quietly until the EXPO_TOKEN repository secret is set.
 name: OTA update
 
 on:
@@ -8,6 +8,11 @@ on:
     branches: [claude/modernize-ios-mvp]
     paths: ['src/**', 'assets/**', 'package.json', 'package-lock.json', '.env', '.github/workflows/ota-update.yml']
   workflow_dispatch:
+
+# One at a time and in push order, so an older commit can't publish after a newer one.
+concurrency:
+  group: ota-update
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -33,12 +38,16 @@ jobs:
       - if: steps.check.outputs.ready == 'true'
         run: npm ci
       - if: steps.check.outputs.ready == 'true'
+        run: npx tsc --noEmit
+      - if: steps.check.outputs.ready == 'true'
+        run: npx expo lint
+      - if: steps.check.outputs.ready == 'true'
         run: npx jest
       - if: steps.check.outputs.ready == 'true'
         name: Publish update
         env:
           MESSAGE: ${{ github.event.head_commit.message || 'Manual update' }}
-        run: eas update --channel production --message "${MESSAGE%%$'\n'*}" --non-interactive
+        run: eas update --channel production --platform ios --message "${MESSAGE%%$'\n'*}" --non-interactive
       - if: steps.check.outputs.ready == 'true'
         name: Upload source maps to Sentry
         # The update is already live by now; a Sentry problem shouldn't mark it failed.
