@@ -150,6 +150,8 @@ type Actions = {
   updateSet: (workoutExerciseId: string, setId: string, patch: Partial<SetEntry>) => void;
   discardWorkout: () => void;
   finishWorkout: () => Workout | null;
+  /** Adds a workout that already happened (from a notebook, say) on the day it happened. */
+  logPastWorkout: (edit: WorkoutEdit) => Workout | null;
   deleteWorkout: (id: string) => void;
   /** Saves edits to a finished workout. Records are re-checked; XP and gems stay as earned. */
   updateWorkout: (id: string, edit: WorkoutEdit) => void;
@@ -602,6 +604,44 @@ export const useGymmy = create<State & Actions>()(
             xp: s.xp + rewards.xp,
             gems: s.gems + rewards.gems,
             lastRewards: rewards,
+          }));
+          return workout;
+        },
+
+        logPastWorkout: (edit) => {
+          const { workouts, profile, companionId } = get();
+          const exercises = cleanExercises(edit.exercises);
+          if (!profile || !exercises.length) return null;
+          const id = uid();
+          const draft: Workout = {
+            id,
+            name: edit.name.trim(),
+            startedAt: edit.startedAt,
+            endedAt: edit.endedAt,
+            exercises,
+            companionId,
+            xp: 0,
+            gems: 0,
+            prs: [],
+          };
+          // It lands on its own day: its records are judged against what came before, and later
+          // workouts are re-checked against it.
+          const sorted = [draft, ...workouts].sort((a, b) => b.endedAt - a.endedAt);
+          const checked = recheckPRs(sorted, edit.endedAt);
+          const prs = checked.find((w) => w.id === id)!.prs;
+          // Sets and records earn their usual rewards; streak and weekly-goal bonuses are for the day itself.
+          const rewards = workoutRewards({
+            completedSets: completedSets(exercises),
+            prCount: prs.length,
+            streakWeeks: 0,
+            companionBonus: 0,
+            hitsWeeklyGoal: false,
+          });
+          const workout: Workout = { ...draft, prs, xp: rewards.xp, gems: rewards.gems };
+          set((s) => ({
+            workouts: checked.map((w) => (w.id === id ? workout : w)),
+            xp: s.xp + rewards.xp,
+            gems: s.gems + rewards.gems,
           }));
           return workout;
         },

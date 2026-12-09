@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { WorkoutRow } from '@/components/workout-row';
-import { Card, SectionHeader, Stat, T } from '@/components/ui';
+import { Button, Card, SectionHeader, Stat, T } from '@/components/ui';
 import { useNow } from '@/hooks/use-now';
 import { getExercise } from '@/lib/exercises';
 import { formatAgo, formatSet, formatVolume } from '@/lib/format';
@@ -115,12 +115,20 @@ export default function History() {
       )}
 
       <SectionHeader title="All workouts" />
+      <Button
+        title="Log a past workout"
+        icon={{ ios: 'calendar.badge.plus', web: 'edit_calendar' }}
+        variant="secondary"
+        style={styles.logPast}
+        onPress={() => router.push('/session-edit')}
+        testID="log-past-workout"
+      />
       {workouts.length === 0 ? (
         <Card style={styles.empty}>
           <T style={{ fontSize: 40 }}>📓</T>
           <T variant="heading">No workouts yet</T>
           <T variant="caption" color={colors.textDim} style={{ textAlign: 'center' }}>
-            Finish your first session and it’ll show up here.
+            Finish your first session and it’ll show up here, or add ones from your notebook above.
           </T>
         </Card>
       ) : (
@@ -145,5 +153,6 @@ const styles = StyleSheet.create({
   chartLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
   more: { textAlign: 'center', paddingVertical: space.sm },
+  logPast: { marginBottom: space.md },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xxl },
 });

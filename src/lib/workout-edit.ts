@@ -42,6 +42,28 @@ export function shiftDays(ts: number, days: number): number {
   return d.getTime();
 }
 
+/** The same time of day on another calendar date (month is 0-based, as in Date). */
+export function onDay(ts: number, year: number, month: number, day: number): number {
+  const d = new Date(ts);
+  d.setFullYear(year, month, day);
+  return d.getTime();
+}
+
+/**
+ * A month as calendar rows, Monday first: each row has seven day numbers, with null before the
+ * 1st and after the last day.
+ */
+export function monthGrid(year: number, month: number): (number | null)[][] {
+  const days = new Date(year, month + 1, 0).getDate();
+  const lead = (new Date(year, month, 1).getDay() + 6) % 7;
+  const cells: (number | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length: days }, (_, i) => i + 1),
+  ];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, r) => cells.slice(r * 7, r * 7 + 7));
+}
+
 /** Whole minutes between start and end. */
 export function durationMinutes(w: Pick<Workout, 'startedAt' | 'endedAt'>): number {
   return Math.max(0, Math.round((w.endedAt - w.startedAt) / MINUTE));

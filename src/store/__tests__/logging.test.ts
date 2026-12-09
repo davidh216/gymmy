@@ -252,3 +252,31 @@ it('copies the last set, distance included, when adding a set', () => {
   store().addSet(run.id);
   expect(store().active!.exercises[0].sets[1]).toMatchObject({ distance: 0.4, minutes: 2, done: false });
 });
+
+it('logs a workout on a past day, with records judged in date order', () => {
+  const day = (d: number) => new Date(2026, 9, d, 18).getTime();
+  const squat = (weight: number) => [
+    { id: `e${weight}`, exerciseId: 'squat', sets: [{ id: 's', weight, reps: 5, done: false }, { id: 'empty', done: false }] },
+  ];
+  const log = (d: number, weight: number) =>
+    store().logPastWorkout({ name: ' Legs ', startedAt: day(d) - 3_600_000, endedAt: day(d), exercises: squat(weight) })!;
+
+  const first = log(10, 100);
+  expect(first).toMatchObject({ name: 'Legs', endedAt: day(10), prs: [], companionId: 'kong' });
+  // Empty sets are dropped and the rest count as done; sets earn rewards without a streak bonus.
+  expect(first.exercises[0].sets).toEqual([{ id: 's', weight: 100, reps: 5, done: true }]);
+  expect(first).toMatchObject({ xp: 58, gems: 25 });
+  expect(store()).toMatchObject({ xp: 58, gems: 125, active: null, lastRewards: null });
+
+  // A later day beats it: a record. Then an earlier, heavier day arrives from the notebook.
+  const later = log(14, 110);
+  expect(later.prs.map((p) => Math.round(p.previous))).toEqual([117]);
+  const earlier = log(12, 120);
+  expect(earlier.prs).toHaveLength(1);
+  expect(store().workouts.map((w) => w.endedAt)).toEqual([day(14), day(12), day(10)]);
+  // The Oct 14 workout no longer holds a record; what it earned stays.
+  expect(store().workouts[0].prs).toEqual([]);
+  expect(store().workouts[0].xp).toBe(later.xp);
+
+  expect(store().logPastWorkout({ name: 'Nothing', startedAt: day(1) - 60_000, endedAt: day(1), exercises: [] })).toBeNull();
+});
